@@ -13,21 +13,69 @@
  * 실행 방법: node steps/step3-query.js
  */
 
-import express from 'express';
+import express from "express";
 
 const app = express();
-const PORT = 8080;
+const PORT = 8888; //8080 충돌로 8888로 대체
 
 // 임시 데이터
 const subscriptions = [
-  { id: 1, service: 'Netflix', price: 9900, cycle: 'monthly', startDate: '2024-01-01' },
-  { id: 2, service: 'YouTube Premium', price: 14900, cycle: 'monthly', startDate: '2024-01-15' },
-  { id: 3, service: 'Spotify', price: 10900, cycle: 'monthly', startDate: '2024-02-01' },
-  { id: 4, service: 'Adobe CC', price: 79000, cycle: 'yearly', startDate: '2024-03-01' },
-  { id: 5, service: 'GitHub Pro', price: 4000, cycle: 'monthly', startDate: '2024-03-15' },
-  { id: 6, service: 'ChatGPT Plus', price: 22000, cycle: 'monthly', startDate: '2024-04-01' },
-  { id: 7, service: 'Disney+', price: 9900, cycle: 'monthly', startDate: '2024-04-15' },
-  { id: 8, service: 'Microsoft 365', price: 89000, cycle: 'yearly', startDate: '2024-05-01' },
+  {
+    id: 1,
+    service: "Netflix",
+    price: 9900,
+    cycle: "monthly",
+    startDate: "2024-01-01",
+  },
+  {
+    id: 2,
+    service: "YouTube Premium",
+    price: 14900,
+    cycle: "monthly",
+    startDate: "2024-01-15",
+  },
+  {
+    id: 3,
+    service: "Spotify",
+    price: 10900,
+    cycle: "monthly",
+    startDate: "2024-02-01",
+  },
+  {
+    id: 4,
+    service: "Adobe CC",
+    price: 79000,
+    cycle: "yearly",
+    startDate: "2024-03-01",
+  },
+  {
+    id: 5,
+    service: "GitHub Pro",
+    price: 4000,
+    cycle: "monthly",
+    startDate: "2024-03-15",
+  },
+  {
+    id: 6,
+    service: "ChatGPT Plus",
+    price: 22000,
+    cycle: "monthly",
+    startDate: "2024-04-01",
+  },
+  {
+    id: 7,
+    service: "Disney+",
+    price: 9900,
+    cycle: "monthly",
+    startDate: "2024-04-15",
+  },
+  {
+    id: 8,
+    service: "Microsoft 365",
+    price: 89000,
+    cycle: "yearly",
+    startDate: "2024-05-01",
+  },
 ];
 
 // ─────────────────────────────────────────────
@@ -38,10 +86,13 @@ const subscriptions = [
 // req.query에서 service, cycle을 꺼내서 아래처럼 응답하세요
 // { service: ???, cycle: ???, allParams: req.query }
 //
-// 테스트: http://localhost:8080/api/debug-query?service=Netflix&cycle=monthly
+// 테스트: http://localhost:8888/api/debug-query?service=Netflix&cycle=monthly
 
+app.get("/api/debug-query", (req, res) => {
+  const { service, cycle } = req.query;
 
-
+  res.json({ service, cycle, allParams: req.query });
+});
 
 // ─────────────────────────────────────────────
 // TODO 2: 서비스 이름으로 필터링
@@ -55,30 +106,51 @@ const subscriptions = [
 // 쿼리가 없으면 → 전체 목록 반환
 //
 // 테스트:
-//   http://localhost:8080/api/subscriptions?service=netflix
-//   http://localhost:8080/api/subscriptions?service=plus
+//   http://localhost:8888/api/subscriptions?service=netflix
+//   http://localhost:8888/api/subscriptions?service=plus
 
-app.get('/api/subscriptions', (req, res) => {
-  const { service, cycle, minPrice, maxPrice, sort, order = 'asc', page, limit } = req.query;
+app.get("/api/subscriptions", (req, res) => {
+  const {
+    service,
+    cycle,
+    minPrice,
+    maxPrice,
+    sort,
+    order = "asc",
+    page,
+    limit,
+  } = req.query;
 
   let results = [...subscriptions];
 
   // TODO 2a: service 필터링
   // service 값이 있으면 results를 필터링하세요
-
+  if (service) {
+    results = results.filter((sub) => {
+      return sub.service.toLowerCase().includes(service.toLowerCase());
+    });
+  }
 
   // TODO 2b: cycle 필터링 (정확히 일치)
   // 테스트: ?cycle=yearly
 
+  if (cycle) {
+    results = results.filter((sub) => sub.cycle === cycle);
+  }
 
   // TODO 2c: minPrice 필터링
   // 힌트: 쿼리 파라미터는 항상 문자열이므로 Number()로 변환 필요
   // 테스트: ?minPrice=10000
 
+  if (minPrice) {
+    results = results.filter((sub) => sub.minPrice === Number(minPrice));
+  }
 
   // TODO 2d: maxPrice 필터링
   // 테스트: ?minPrice=10000&maxPrice=20000
-
+  if (maxPrice) {
+    results = results.filter((sub) => sub.maxPrice === Number(maxPrice));
+  }
 
   // ─────────────────────────────────────────
   // TODO 3: 정렬 기능
@@ -90,6 +162,23 @@ app.get('/api/subscriptions', (req, res) => {
   // 힌트: results.sort((a, b) => { ... })
   // 힌트: 문자열 비교 시 .toLowerCase() 사용
 
+  if (sort) {
+    results.sort((a, b) => {
+      let valueA = a[sort];
+      let valueB = b[sort];
+
+      if (typeof valueA === "string") {
+        valueA = valueA.toLowerCase();
+        valueB = valueB.toLowerCase();
+      }
+
+      if (order === "desc") {
+        return valueA > valueB ? -1 : 1;
+      } else {
+        return valueA > valueB ? 1 : -1;
+      }
+    });
+  }
 
   // ─────────────────────────────────────────
   // TODO 4: 페이지네이션
@@ -110,15 +199,35 @@ app.get('/api/subscriptions', (req, res) => {
   //   data: [...]
   // }
 
+  const total = results.length;
+
+  if (page || limit) {
+    const pageNum = Number(page) || 1;
+    const limitNum = Number(limit) || 10;
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = pageNum * limitNum;
+
+    results = results.slice(startIndex, endIndex);
+
+    return res.json({
+      success: true,
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.ceil(total / limitNum),
+      data: results,
+    });
+  }
 
   // 기본 응답
+
   res.json({
     success: true,
     count: results.length,
+    filters: { service, cycle, minPrice, maxPrice },
     data: results,
   });
 });
-
 // ─────────────────────────────────────────────
 // 서버 시작
 // ─────────────────────────────────────────────

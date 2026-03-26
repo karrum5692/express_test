@@ -14,32 +14,43 @@
  * 실행 방법: node steps/step5-post.js
  *
  * 테스트 (터미널에서):
- *   curl -X POST http://localhost:8080/api/subscriptions \
+ *   curl -X POST http://localhost:8888/api/subscriptions \
  *     -H "Content-Type: application/json" \
  *     -d '{"service":"Disney+","price":9900,"cycle":"monthly","startDate":"2024-03-01"}'
  */
 
-import express from 'express';
+import express from "express";
 
 const app = express();
-const PORT = 8080;
+const PORT = 8888; //8080 충돌로 8888로 대체
 
 // ─────────────────────────────────────────────
 // TODO 1: JSON 파싱 미들웨어 등록
 // ─────────────────────────────────────────────
 // 이게 없으면 req.body가 undefined입니다!
 // 힌트: app.use(express.???());
-
-
+app.use(express.json());
 
 // 임시 데이터 (let으로 선언 - push로 추가할 것이므로)
 let subscriptions = [
-  { id: 1, service: 'Netflix', price: 9900, cycle: 'monthly', startDate: '2024-01-01' },
-  { id: 2, service: 'Spotify', price: 10900, cycle: 'monthly', startDate: '2024-02-01' },
+  {
+    id: 1,
+    service: "Netflix",
+    price: 9900,
+    cycle: "monthly",
+    startDate: "2024-01-01",
+  },
+  {
+    id: 2,
+    service: "Spotify",
+    price: 10900,
+    cycle: "monthly",
+    startDate: "2024-02-01",
+  },
 ];
 
 // 목록 조회 (완성됨)
-app.get('/api/subscriptions', (req, res) => {
+app.get("/api/subscriptions", (req, res) => {
   res.json({ success: true, count: subscriptions.length, data: subscriptions });
 });
 
@@ -61,7 +72,27 @@ function validateSubscription(data) {
   const errors = [];
 
   // 여기에 검증 로직을 작성하세요
+  if (!data.service) {
+    errors.push("서비스 이름은 필수입니다");
+  }
 
+  if (data.price === undefined || data.price === null) {
+    errors.push("가격은 필수입니다");
+  }
+
+  if (isNaN(data.price) || data.price <= 0) {
+    errors.push("가격은 양수여야 합니다");
+  }
+
+  const checkcycle = ["daily", "weekly", "monthly", "yearly"];
+
+  if (!checkcycle.includes(data.cycle)) {
+    errors.push("올바른 구독 주기가 아닙니다");
+  }
+
+  if (!data.startDate) {
+    errors.push("시작일은 필수입니다");
+  }
 
   return errors;
 }
@@ -81,8 +112,35 @@ function validateSubscription(data) {
 // 5) 새 객체를 만들어서 subscriptions에 push
 // 6) 201 상태코드 + { success: true, data: 새로만든객체 }
 
+app.post("/api/subscriptions", (req, res) => {
+  const { service, price, cycle, startDate } = req.body;
+  const errors = validateSubscription(req.body);
 
+  if (errors.length > 0) {
+    res.json({ success: false, errors });
+  }
 
+  const isDuplication = subscriptions.some(
+    (sub) => sub.service.toLowerCase() === service.toLowerCase()
+  );
+
+  if (isDuplication) {
+    res.json({ success: false, message: "이미 존재하는 구독입니다" });
+  }
+
+  const newId = Math.max(...subscriptions.map((s) => s.id)) + 1;
+
+  const newSubscriptions = {
+    id: newId,
+    service,
+    price: Number(price),
+    cycle,
+    startDate,
+  };
+  subscriptions.push(newSubscriptions);
+
+  res.status(201).json({ success: true, data: newSubscriptions });
+});
 
 // ─────────────────────────────────────────────
 // 서버 시작
